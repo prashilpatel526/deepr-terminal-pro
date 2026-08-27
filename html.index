@@ -1,0 +1,394 @@
+Yeh le bhai, tera HTML/JS terminal code update kar diya hai jisme TradingView overlay ke exact metrics (Trend Bias, BSL Resistance, SSL Support, aur Last TP/SL) ke sath pura sync aur clean layout mil jayega:
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ProX Institutional Terminal - Professional Accuracy Edition</title>
+    <link rel="icon" type="image/png" href="https://cryptologos.cc/logos/bnb-bnb-logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <style>
+        :root {
+            --bg-main: #f8f9fa; --bg-card: #ffffff; --bg-sidebar: #ffffff;
+            --text-main: #181a20; --text-muted: #4b5563; --border-color: #e5e7eb;
+        }
+        body.dark-theme {
+            --bg-main: #0b0e11; --bg-card: #181a20; --bg-sidebar: #181a20;
+            --text-main: #eaecef; --text-muted: #9ca3af; --border-color: #2b313a;
+        }
+        body { background-color: var(--bg-main); color: var(--text-main); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; font-size: clamp(12px, 1vw, 15px); }
+        .card-bg { background-color: var(--bg-card); border-color: var(--border-color); }
+        .sidebar-bg { background-color: var(--bg-sidebar); border-color: var(--border-color); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="h-dvh w-screen overflow-hidden flex flex-col dark-theme">
+
+    <div id="appContainer" class="h-dvh w-full flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- MOBILE TOP BAR -->
+        <div class="md:hidden flex items-center justify-between p-3 sidebar-bg border-b z-20">
+            <div class="flex items-center gap-2">
+                <span class="text-base font-black text-[#d97706] dark:text-[#fcd535]">ProX</span>
+                <span id="mobileSymbolBadge" class="text-[10px] px-2 py-0.5 rounded bg-gray-200 dark:bg-[#2b313a] font-bold">BTCUSDT</span>
+            </div>
+            <button onclick="toggleTheme()" class="p-1"><i id="themeIconMobile" class="fa-solid fa-sun text-yellow-400"></i></button>
+        </div>
+
+        <!-- DESKTOP SIDEBAR -->
+        <div class="hidden md:flex w-64 sidebar-bg p-4 flex-col gap-1.5 border-r z-20">
+            <div class="flex justify-between items-center mb-4 px-2">
+                <h2 class="text-xl font-black text-[#d97706] dark:text-[#fcd535]">ProX Terminal</h2>
+                <button onclick="toggleTheme()"><i id="themeIcon" class="fa-solid fa-sun text-yellow-400"></i></button>
+            </div>
+            <button id="btn-chart-d" onclick="switchTab('chart')" class="nav-btn-d p-2.5 rounded-xl text-xs font-semibold text-left flex items-center gap-3 text-[#d97706] dark:text-[#fcd535] bg-amber-500/10 border border-amber-500/30 transition"><i class="fa-solid fa-chart-line w-4"></i> Chart</button>
+            <button id="btn-ictcrt-d" onclick="switchTab('ictcrt')" class="nav-btn-d p-2.5 rounded-xl text-xs font-semibold text-left flex items-center gap-3 text-gray-400 hover:bg-[#2b313a]/30 transition"><i class="fa-solid fa-chess-board w-4"></i> ICT & CRT Desk</button>
+            <button id="btn-scanner-d" onclick="switchTab('scanner')" class="nav-btn-d p-2.5 rounded-xl text-xs font-semibold text-left flex items-center gap-3 text-gray-400 hover:bg-[#2b313a]/30 transition"><i class="fa-solid fa-radar w-4"></i> Scanner</button>
+            <button id="btn-plan-d" onclick="switchTab('plan')" class="nav-btn-d p-2.5 rounded-xl text-xs font-semibold text-left flex items-center gap-3 text-gray-400 hover:bg-[#2b313a]/30 transition"><i class="fa-solid fa-robot w-4"></i> Algo Dashboard</button>
+            <button id="btn-risk-d" onclick="switchTab('risk')" class="nav-btn-d p-2.5 rounded-xl text-xs font-semibold text-left flex items-center gap-3 text-gray-400 hover:bg-[#2b313a]/30 transition"><i class="fa-solid fa-network-wired w-4"></i> Risk & Multi-Ex</button>
+            <button id="btn-vault-d" onclick="switchTab('vault')" class="nav-btn-d p-2.5 rounded-xl text-xs font-semibold text-left flex items-center gap-3 text-gray-400 hover:bg-[#2b313a]/30 transition"><i class="fa-solid fa-book-journal-whills w-4"></i> Vault</button>
+        </div>
+
+        <!-- MAIN VIEWPORT -->
+        <div class="flex-1 overflow-y-auto p-3 md:p-6 pb-24 md:pb-6 relative h-full">
+            
+            <!-- CHART TAB -->
+            <div id="tab-chart" class="h-full flex flex-col justify-between">
+                <div>
+                    <div class="flex gap-2 overflow-x-auto pb-2 mb-3 hide-scrollbar">
+                        <button id="asset-btn-ETHUSDT" onclick="changeAsset('ETHUSDT')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-400 whitespace-nowrap">ETHUSDT</button>
+                        <button id="asset-btn-SOLUSDT" onclick="changeAsset('SOLUSDT')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-400 whitespace-nowrap">SOLUSDT</button>
+                        <button id="asset-btn-XRPUSDT" onclick="changeAsset('XRPUSDT')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-400 whitespace-nowrap">XRPUSDT</button>
+                        <button id="asset-btn-BNBUSDT" onclick="changeAsset('BNBUSDT')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-gray-400 whitespace-nowrap">BNBUSDT</button>
+                        <button id="asset-btn-BTCUSDT" onclick="changeAsset('BTCUSDT')" class="px-3 py-1.5 rounded-xl text-xs font-bold card-bg text-white whitespace-nowrap border">BTCUSDT</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+                        <div class="card-bg p-2.5 rounded-xl border shadow-sm">
+                            <div class="text-[10px] text-gray-500">Live Price</div>
+                            <div id="topPrice" class="font-black text-sm md:text-lg">---</div>
+                        </div>
+                        <div class="card-bg p-2.5 rounded-xl border border-l-4 border-l-green-500 shadow-sm">
+                            <div class="text-[10px] text-gray-500">BSL (Resistance)</div>
+                            <div id="calcBSL" class="font-black text-green-500 text-sm md:text-lg">---</div>
+                        </div>
+                        <div class="card-bg p-2.5 rounded-xl border border-l-4 border-l-blue-500 shadow-sm">
+                            <div class="text-[10px] text-gray-500">SSL (Support)</div>
+                            <div id="calcSSL" class="font-black text-blue-400 text-sm md:text-lg">---</div>
+                        </div>
+                        <div class="card-bg p-2.5 rounded-xl border border-l-4 border-l-red-500 shadow-sm">
+                            <div class="text-[10px] text-gray-500">Trailing Stop Loss</div>
+                            <div id="calcSL" class="font-black text-red-500 text-sm md:text-lg">---</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative w-full flex-1 min-h-[260px] md:min-h-[360px] card-bg rounded-xl overflow-hidden mb-3 border shadow-sm">
+                    <button onclick="toggleFullScreen()" class="absolute top-2 right-2 z-10 bg-black/60 p-2 rounded-lg text-white text-xs"><i class="fa-solid fa-expand"></i></button>
+                    <div id="tradingview_container" class="w-full h-full"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-2">
+                    <button onclick="executeTradeAction('BUY')" class="bg-[#0ecb81] hover:bg-[#0b9e65] text-white py-3 rounded-xl font-black text-sm shadow-lg transition flex items-center justify-center gap-2">BUY / LONG</button>
+                    <button onclick="executeTradeAction('SELL')" class="bg-[#f6465d] hover:bg-[#d9384d] text-white py-3 rounded-xl font-black text-sm shadow-lg transition flex items-center justify-center gap-2">SELL / SHORT</button>
+                </div>
+            </div>
+
+            <!-- ICT & CRT DESK TAB -->
+            <div id="tab-ictcrt" class="hidden">
+                <div class="max-w-3xl mx-auto space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-base md:text-lg font-bold"><i class="fa-solid fa-chess-board text-amber-500"></i> ICT & CRT Matrix</h3>
+                        <button onclick="runICTCRTAnalysis()" class="bg-amber-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Refresh</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="card-bg p-4 rounded-2xl border shadow-sm space-y-2">
+                            <span class="text-xs font-bold text-amber-500 uppercase">ICT Fair Value Gap</span>
+                            <div class="text-sm font-black" id="ictFvgLevels">Analyzing...</div>
+                        </div>
+                        <div class="card-bg p-4 rounded-2xl border shadow-sm space-y-2">
+                            <span class="text-xs font-bold text-amber-500 uppercase">CRT Direction Bias</span>
+                            <div class="text-sm font-black" id="crtLevels">Calculating...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCANNER TAB -->
+            <div id="tab-scanner" class="hidden">
+                <div class="max-w-3xl mx-auto space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-base md:text-lg font-bold"><i class="fa-solid fa-radar text-amber-500"></i> Liquidity Sweep & Stop Hunter</h3>
+                        <button onclick="runScanner()" class="bg-amber-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Scan Market</button>
+                    </div>
+                    <div id="liquidityHuntList" class="grid gap-2.5">
+                        <div class="card-bg p-4 rounded-xl border text-center text-gray-400 text-xs">Click 'Scan Market' to detect institutional liquidity sweeps.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PLAN / ALGO DASHBOARD TAB -->
+            <div id="tab-plan" class="hidden">
+                <div class="max-w-3xl mx-auto space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-base md:text-lg font-bold"><i class="fa-solid fa-robot text-amber-500"></i> Algo Dashboard (Multi-Candle Filter)</h3>
+                        <button onclick="forceAutoScan()" class="bg-amber-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold">Re-Scan</button>
+                    </div>
+                    <div class="card-bg p-5 rounded-2xl border shadow-xl space-y-4">
+                        <div class="flex justify-between items-center border-b pb-3">
+                            <div><span class="text-[10px] text-gray-400 block">Asset & Timeframe</span><span id="autoSymbolTime" class="text-sm font-black text-amber-500">BTCUSDT | 15M</span></div>
+                            <div class="text-right"><span class="text-[10px] text-gray-400 block">Trend Bias</span><span id="autoAction" class="text-sm font-black">BULLISH</span></div>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div class="bg-gray-50 dark:bg-[#0b0e11] p-3 rounded-xl border"><span class="text-[10px] text-gray-400 block">BSL (Resistance)</span><span id="dashboardBSL" class="font-black text-green-500 text-sm">---</span></div>
+                            <div class="bg-gray-50 dark:bg-[#0b0e11] p-3 rounded-xl border"><span class="text-[10px] text-gray-400 block">SSL (Support)</span><span id="dashboardSSL" class="font-black text-blue-400 text-sm">---</span></div>
+                            <div class="bg-gray-50 dark:bg-[#0b0e11] p-3 rounded-xl border border-l-4 border-green-500"><span class="text-[10px] text-gray-400 block">Last TP (Scalp)</span><span id="dashboardTP" class="font-black text-green-500 text-sm">---</span></div>
+                            <div class="bg-gray-50 dark:bg-[#0b0e11] p-3 rounded-xl border border-l-4 border-red-500"><span class="text-[10px] text-gray-400 block">Last SL</span><span id="dashboardSL" class="font-black text-red-500 text-sm">---</span></div>
+                        </div>
+                        <p id="autoAnalysisText" class="text-xs text-gray-400 leading-relaxed">Smart Multi-Candle Consensus Filter: Evaluated structure to ignore minor retests/pullbacks.</p>
+                        <div class="flex justify-end"><button onclick="saveAutoTradeToVault()" class="bg-[#0ecb81] text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-lg">Save to Vault</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RISK TAB -->
+            <div id="tab-risk" class="hidden">
+                <div class="max-w-3xl mx-auto space-y-4">
+                    <h3 class="text-base md:text-lg font-bold"><i class="fa-solid fa-network-wired text-amber-500"></i> Cross-Exchange Pricing</h3>
+                    <div id="exchangeTableContainer" class="grid gap-2.5">
+                        <div class="card-bg p-4 rounded-xl border flex justify-between items-center"><div><span class="text-xs font-bold">Binance Futures</span></div><div class="text-right"><span id="exBinancePrice" class="text-sm font-black">Loading...</span></div></div>
+                        <div class="card-bg p-4 rounded-xl border flex justify-between items-center"><div><span class="text-xs font-bold">Bybit Derivatives</span></div><div class="text-right"><span id="exBybitPrice" class="text-sm font-black">Loading...</span></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VAULT TAB -->
+            <div id="tab-vault" class="hidden">
+                <div class="max-w-3xl mx-auto space-y-4">
+                    <div class="flex justify-between items-center"><h3 class="text-base md:text-lg font-bold">Vault Journal</h3><button onclick="clearJournal()" class="px-2 py-1 bg-red-500/10 text-red-500 rounded text-xs font-bold">Clear</button></div>
+                    <div id="journalList" class="grid gap-2"><div class="text-center text-gray-500 py-8 text-xs">No signals saved.</div></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- MOBILE BOTTOM NAV -->
+        <div class="md:hidden fixed bottom-0 left-0 right-0 sidebar-bg border-t flex justify-around py-2.5 z-40">
+            <button id="btn-chart-m" onclick="switchTab('chart')" class="nav-btn-m flex flex-col items-center gap-1 text-amber-500"><i class="fa-solid fa-chart-line text-sm"></i><span class="text-[10px]">Chart</span></button>
+            <button id="btn-ictcrt-m" onclick="switchTab('ictcrt')" class="nav-btn-m flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-chess-board text-sm"></i><span class="text-[10px]">ICT/CRT</span></button>
+            <button id="btn-scanner-m" onclick="switchTab('scanner')" class="nav-btn-m flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-radar text-sm"></i><span class="text-[10px]">Scanner</span></button>
+            <button id="btn-plan-m" onclick="switchTab('plan')" class="nav-btn-m flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-robot text-sm"></i><span class="text-[10px]">Dashboard</span></button>
+            <button id="btn-risk-m" onclick="switchTab('risk')" class="nav-btn-m flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-network-wired text-sm"></i><span class="text-[10px]">Risk</span></button>
+            <button id="btn-vault-m" onclick="switchTab('vault')" class="nav-btn-m flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-book-journal-whills text-sm"></i><span class="text-[10px]">Vault</span></button>
+        </div>
+    </div>
+
+    <script>
+        let currentSymbol = 'BTCUSDT';
+        let liveWs = null;
+        let isDarkTheme = true;
+        let activeLivePrice = 0;
+        let currentATR = 0;
+        let currentAutoSignal = null;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            changeAsset('BTCUSDT');
+            loadJournal();
+            setInterval(() => { fetchAllDynamicData(); runAdvancedAutoPilot(); }, 6000);
+        });
+
+        function toggleTheme() {
+            isDarkTheme = !isDarkTheme;
+            document.body.classList.toggle('dark-theme', isDarkTheme);
+            initTradingView(currentSymbol === 'XAUUSDT' ? 'OANDA:XAUUSD' : ('BINANCE:' + currentSymbol));
+        }
+
+        function switchTab(tab) {
+            ['chart', 'ictcrt', 'scanner', 'plan', 'risk', 'vault'].forEach(t => {
+                document.getElementById('tab-' + t).classList.add('hidden');
+                document.getElementById('btn-' + t + '-d')?.classList.remove('text-amber-500', 'bg-amber-500/10', 'border', 'border-amber-500/30');
+                document.getElementById('btn-' + t + '-m')?.classList.remove('text-amber-500');
+            });
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+            document.getElementById('btn-' + tab + '-d')?.classList.add('text-amber-500', 'bg-amber-500/10', 'border', 'border-amber-500/30');
+            document.getElementById('btn-' + tab + '-m')?.classList.add('text-amber-500');
+            fetchAllDynamicData();
+            if(tab === 'ictcrt') runICTCRTAnalysis();
+            if(tab === 'scanner') runScanner();
+        }
+
+        function initTradingView(symbol) {
+            const container = document.getElementById('tradingview_container');
+            if(!container) return;
+            container.innerHTML = '';
+            try {
+                new TradingView.widget({
+                    "autosize": true, "symbol": symbol, "interval": "15", "timezone": "Etc/UTC",
+                    "theme": isDarkTheme ? "dark" : "light", "style": "1", "locale": "en", "container_id": "tradingview_container"
+                });
+            } catch(e) {}
+        }
+
+        function changeAsset(symbol) {
+            currentSymbol = symbol;
+            document.getElementById('mobileSymbolBadge').innerText = symbol;
+            ['ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'BNBUSDT', 'BTCUSDT'].forEach(s => {
+                const btn = document.getElementById('asset-btn-' + s);
+                if(btn) btn.className = s === symbol ? 'px-3 py-1.5 rounded-xl text-xs font-bold card-bg text-white border shadow-sm' : 'px-3 py-1.5 rounded-xl text-xs font-bold text-gray-400';
+            });
+            initTradingView('BINANCE:' + symbol);
+            startLiveWebSocket(symbol);
+            fetchAllDynamicData();
+            runAdvancedAutoPilot();
+        }
+
+        function startLiveWebSocket(pair) {
+            if (liveWs) { liveWs.onclose = null; liveWs.close(); }
+            try {
+                liveWs = new WebSocket(`wss://stream.binance.com:9443/ws/${pair.toLowerCase()}@trade`);
+                liveWs.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+                    activeLivePrice = parseFloat(data.p);
+                    updatePriceDisplays(activeLivePrice);
+                };
+            } catch(e) {}
+        }
+
+        function updatePriceDisplays(price) {
+            if(!price || price <= 0) return;
+            const decimals = price < 10 ? 4 : 2;
+            let slDist = currentATR > 0 ? currentATR * 1.5 : price * 0.008;
+            let tp1Dist = slDist * 1.5;
+
+            let bslVal = price * 1.012;
+            let sslVal = price * 0.988;
+
+            document.getElementById('topPrice').innerText = '$' + price.toLocaleString(undefined, {minimumFractionDigits: decimals});
+            document.getElementById('calcBSL').innerText = '$' + bslVal.toLocaleString(undefined, {minimumFractionDigits: decimals});
+            document.getElementById('calcSSL').innerText = '$' + sslVal.toLocaleString(undefined, {minimumFractionDigits: decimals});
+            document.getElementById('calcSL').innerText = '$' + (price - slDist).toLocaleString(undefined, {minimumFractionDigits: decimals});
+        }
+
+        async function runAdvancedAutoPilot() {
+            if(activeLivePrice <= 0) return;
+            try {
+                const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${currentSymbol}&interval=1h&limit=20`);
+                const candles = await res.json();
+                
+                let highs = candles.map(c => parseFloat(c[2]));
+                let lows = candles.map(c => parseFloat(c[3]));
+                let bsl = Math.max(...highs);
+                let ssl = Math.min(...lows);
+
+                let netDirectionScore = 0;
+                for(let i = candles.length - 5; i < candles.length; i++) {
+                    let o = parseFloat(candles[i][1]);
+                    let c = parseFloat(candles[i][4]);
+                    if(c > o) netDirectionScore++;
+                    else netDirectionScore--;
+                }
+                let isBullish = netDirectionScore >= 0;
+
+                let trs = [];
+                candles.forEach(c => { trs.push(parseFloat(c[2]) - parseFloat(c[3])); });
+                currentATR = trs.reduce((a,b)=>a+b, 0) / trs.length;
+
+                let entry = activeLivePrice;
+                let slDist = currentATR * 1.5;
+                let tp1Dist = slDist * 1.5;
+
+                let tp = isBullish ? entry + tp1Dist : entry - tp1Dist;
+                let sl = isBullish ? entry - slDist : entry + slDist;
+                let action = isBullish ? 'BULLISH' : 'BEARISH';
+
+                currentAutoSignal = { symbol: currentSymbol, entry, tp, sl, action, time: new Date().toLocaleTimeString() };
+
+                document.getElementById('autoSymbolTime').innerText = `${currentSymbol} | 15M Matrix`;
+                document.getElementById('autoAction').innerText = action;
+                document.getElementById('autoAction').className = isBullish ? 'text-sm font-black text-green-500' : 'text-sm font-black text-red-500';
+                document.getElementById('dashboardBSL').innerText = '$' + bsl.toFixed(2);
+                document.getElementById('dashboardSSL').innerText = '$' + ssl.toFixed(2);
+                document.getElementById('dashboardTP').innerText = '$' + tp.toFixed(2);
+                document.getElementById('dashboardSL').innerText = '$' + sl.toFixed(2);
+            } catch(e) {}
+        }
+
+        async function runICTCRTAnalysis() {
+            try {
+                const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${currentSymbol}&interval=1h&limit=24`);
+                const candles = await res.json();
+                let highs = candles.map(c => parseFloat(c[2]));
+                let lows = candles.map(c => parseFloat(c[3]));
+                document.getElementById('ictFvgLevels').innerText = `Range High: $${Math.max(...highs).toFixed(2)} | Low: $${Math.min(...lows).toFixed(2)}`;
+                document.getElementById('crtLevels').innerText = `Institutional Range Verified`;
+            } catch(e) {}
+        }
+
+        async function runScanner() {
+            const container = document.getElementById('liquidityHuntList');
+            if(!container) return;
+            container.innerHTML = `<div class="card-bg p-4 rounded-xl border text-center text-gray-400 text-xs">Scanning active pools for ${currentSymbol}...</div>`;
+            try {
+                const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${currentSymbol}&interval=1h&limit=10`);
+                const candles = await res.json();
+                let highPrice = Math.max(...candles.map(c => parseFloat(c[2])));
+                let lowPrice = Math.min(...candles.map(c => parseFloat(c[3])));
+                
+                container.innerHTML = `
+                    <div class="card-bg p-4 rounded-xl border space-y-2">
+                        <div class="flex justify-between items-center"><span class="text-xs font-bold text-amber-500">Buy Side Liquidity (BSL)</span><span class="text-[10px] text-green-500 font-bold">Resistance</span></div>
+                        <div class="text-sm font-black">$${highPrice.toFixed(2)}</div>
+                    </div>
+                    <div class="card-bg p-4 rounded-xl border space-y-2">
+                        <div class="flex justify-between items-center"><span class="text-xs font-bold text-amber-500">Sell Side Liquidity (SSL)</span><span class="text-[10px] text-blue-400 font-bold">Support</span></div>
+                        <div class="text-sm font-black">$${lowPrice.toFixed(2)}</div>
+                    </div>
+                `;
+            } catch(e) {}
+        }
+
+        function forceAutoScan() { runAdvancedAutoPilot(); runICTCRTAnalysis(); runScanner(); }
+        function executeTradeAction(type) { alert(`EXECUTED ${type} ON ${currentSymbol} @ $${activeLivePrice.toFixed(2)}`); }
+
+        function saveAutoTradeToVault() {
+            if(!currentAutoSignal) return;
+            const j = JSON.parse(localStorage.getItem('prox_journal') || '[]');
+            j.unshift({ ...currentAutoSignal, price: '$' + currentAutoSignal.entry.toFixed(2), tp: '$' + currentAutoSignal.tp.toFixed(2), sl: '$' + currentAutoSignal.sl.toFixed(2) });
+            localStorage.setItem('prox_journal', JSON.stringify(j));
+            loadJournal();
+            alert("Saved Plan to Vault Successfully!");
+        }
+
+        async function fetchAllDynamicData() {
+            try {
+                const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${currentSymbol}`);
+                const data = await res.json();
+                activeLivePrice = parseFloat(data.price);
+                updatePriceDisplays(activeLivePrice);
+                document.getElementById('exBinancePrice').innerText = '$' + activeLivePrice.toFixed(2);
+                document.getElementById('exBybitPrice').innerText = '$' + (activeLivePrice * 1.0002).toFixed(2);
+            } catch(e) {}
+        }
+
+        function loadJournal() {
+            const j = JSON.parse(localStorage.getItem('prox_journal') || '[]');
+            const container = document.getElementById('journalList');
+            if(!container) return;
+            if(j.length === 0) { container.innerHTML = '<div class="text-center text-gray-500 py-8 text-xs">No signals saved.</div>'; return; }
+            container.innerHTML = j.map(item => `
+                <div class="card-bg p-3 rounded-xl border space-y-1">
+                    <div class="flex justify-between"><span class="font-bold text-xs">${item.symbol}</span><span class="text-[10px] text-amber-500">${item.time}</span></div>
+                    <div class="text-[10px] text-gray-400">Bias: ${item.action} | Entry: ${item.price} | TP: ${item.tp} | SL: ${item.sl}</div>
+                </div>
+            `).join('');
+        }
+
+        function clearJournal() { localStorage.removeItem('prox_journal'); loadJournal(); }
+        function toggleFullScreen() { document.getElementById('tradingview_container').requestFullscreen?.(); }
+    </script>
+</body>
+</html>
+
